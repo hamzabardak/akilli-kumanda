@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Akıllı Kumanda</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{min-height:100vh;background:#f0f4f8;display:flex;flex-direction:column;align-items:center;font-family:'Nunito',sans-serif;}
+
+/* ── SEKMELER ── */
+.tabs{width:100%;max-width:420px;display:flex;background:#fff;position:sticky;top:0;z-index:99;box-shadow:0 1px 8px rgba(0,0,0,.08);}
+.tab{flex:1;padding:14px 4px;text-align:center;font-size:.65rem;font-weight:800;letter-spacing:.8px;color:#94a3b8;border-bottom:2px solid transparent;cursor:pointer;transition:all .2s;text-transform:uppercase;}
+.tab.on{color:#0ea5e9;border-bottom-color:#0ea5e9;}
+
+/* ── SAYFA ── */
+.pg{width:100%;max-width:420px;padding:0 0 24px;display:none;flex-direction:column;}
+.pg.on{display:flex;}
+
+/* ── HATA BANNER ── */
+.err-banner{margin:10px 16px 0;padding:12px 14px;border-radius:14px;background:#fef2f2;border:1.5px solid #fca5a5;display:none;align-items:flex-start;gap:10px;}
+.err-banner.on{display:flex;}
+.err-icon{font-size:1.3rem;flex-shrink:0;}
+.err-text{flex:1;}
+.err-title{font-size:.72rem;font-weight:900;color:#dc2626;}
+.err-msg{font-size:.62rem;color:#b91c1c;margin-top:2px;line-height:1.4;}
+.err-close{background:none;border:none;color:#dc2626;font-size:1rem;cursor:pointer;padding:0 4px;}
+
+/* ── DURUM BARI ── */
+.status-bar{display:flex;align-items:center;justify-content:space-between;padding:6px 20px 0;}
+.wifi-wrap{display:flex;align-items:center;gap:5px;}
+.wifi-dot{width:7px;height:7px;border-radius:50%;background:#e2e8f0;}
+.wifi-dot.on{background:#22c55e;box-shadow:0 0 5px #22c55e;}
+.wifi-lbl{font-size:.6rem;font-weight:700;color:#94a3b8;}
+.wifi-lbl.on{color:#22c55e;}
+.task-badge{font-size:.6rem;font-weight:800;color:#0ea5e9;background:#e0f2fe;padding:2px 8px;border-radius:10px;display:none;}
+.task-badge.on{display:inline-block;}
+
+/* ── MOD CHIP'LERI ── */
+.mode-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:6px 16px 2px;}
+.mchip{padding:9px 4px;border-radius:12px;font-size:.62rem;font-weight:800;color:#94a3b8;cursor:pointer;white-space:nowrap;transition:all .2s;border:1.5px solid #e2e8f0;background:#f8fafc;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.mchip .mico{font-size:1.1rem;}
+.mchip.on-c{background:#e0f2fe;color:#0ea5e9;border-color:#bae6fd;}
+.mchip.on-h{background:#fff7ed;color:#f97316;border-color:#fed7aa;}
+.mchip.on-d{background:#eff6ff;color:#3b82f6;border-color:#bfdbfe;}
+.mchip.on-f{background:#f0fdf4;color:#22c55e;border-color:#bbf7d0;}
+.mchip.on-a{background:#fefce8;color:#eab308;border-color:#fde68a;}
+
+/* ── SICAKLIK CEMBERI ── */
+.circle-wrap{display:flex;flex-direction:column;align-items:center;padding:6px 20px 4px;}
+.circle-container{position:relative;width:220px;height:220px;}
+.circle-bg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:180px;height:180px;border-radius:50%;transition:background .4s;}
+.circle-svg{position:absolute;top:0;left:0;width:100%;height:100%;transform:rotate(-220deg);}
+.track{fill:none;stroke:#e2e8f0;stroke-width:10;stroke-linecap:round;}
+.progress{fill:none;stroke:#0ea5e9;stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .4s ease,stroke .3s;}
+.circle-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;}
+.cc-label{font-size:.68rem;font-weight:700;color:#94a3b8;letter-spacing:1px;text-transform:uppercase;}
+.cc-temp{font-size:2.8rem;font-weight:900;color:#1e293b;line-height:1.1;}
+.cc-unit{font-size:1rem;font-weight:700;color:#94a3b8;}
+.cc-mode{font-size:.78rem;font-weight:900;letter-spacing:1.2px;padding:4px 14px;border-radius:10px;margin:4px auto;display:inline-block;box-shadow:0 2px 8px rgba(0,0,0,.08);}
+.cc-mode.mc{background:rgba(14,165,233,.12);color:#0ea5e9;}
+.cc-mode.mh{background:rgba(249,115,22,.12);color:#f97316;}
+.cc-mode.md{background:rgba(59,130,246,.12);color:#3b82f6;}
+.cc-mode.mf{background:rgba(34,197,94,.12);color:#22c55e;}
+.cc-mode.ma{background:rgba(234,179,8,.12);color:#eab308;}
+.cc-mode.moff{background:rgba(239,68,68,.10);color:#ef4444;}
+.pow-btn-inner{width:40px;height:40px;border-radius:50%;border:none;cursor:pointer;font-size:1.1rem;margin:4px auto 2px;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.pow-btn-inner.off{background:#fee2e2;color:#ef4444;}
+.pow-btn-inner.on{background:#0ea5e9;color:#fff;box-shadow:0 3px 12px rgba(14,165,233,.4);}
+.pow-btn-inner:active{transform:scale(.9);}
+.cc-clock{font-size:.65rem;color:#94a3b8;font-weight:700;}
+.temp-btns{display:flex;gap:20px;align-items:center;justify-content:center;margin-top:2px;}
+.t-circle{width:48px;height:48px;border-radius:50%;border:1.5px solid #e2e8f0;background:#fff;color:#64748b;font-size:1.5rem;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.07);transition:all .15s;}
+.t-circle:active{transform:scale(.92);background:#f1f5f9;}
+.t-circle.plus{border-color:#0ea5e9;color:#0ea5e9;}
+.t-circle.minus{border-color:#f97316;color:#f97316;}
+
+/* ── UFLEME SICAKLIGI ── */
+.temp-bar-wrap{margin:0 20px 8px;padding:10px 14px;background:#fff;border-radius:14px;border:1px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+.temp-bar-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.temp-bar-lbl{font-size:.68rem;font-weight:800;color:#64748b;}
+.temp-bar-val{font-size:.85rem;font-weight:800;color:#1e293b;}
+.temp-color-wrap{display:flex;align-items:center;gap:12px;}
+.temp-color-bar{flex:1;height:10px;border-radius:10px;background:#e2e8f0;position:relative;overflow:hidden;}
+.temp-color-fill{height:100%;border-radius:10px;transition:width .5s ease,background .5s ease;}
+.temp-bar-range{display:flex;justify-content:space-between;font-size:.6rem;color:#94a3b8;font-weight:700;margin-top:4px;}
+.im-mode{text-align:center;font-size:1.5rem;font-weight:800;letter-spacing:.5px;margin-top:8px;line-height:1.1;transition:color .3s ease;}
+
+/* ── FAN CHIP SISTEMI ── */
+.fan-ctrl-wrap{margin:0 20px 8px;padding:10px 14px;background:#fff;border-radius:14px;border:1px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+.fan-ctrl-lbl{font-size:.65rem;font-weight:800;color:#64748b;margin-bottom:8px;}
+.fan-chips{display:flex;gap:5px;}
+.fan-chip{flex:1;padding:7px 4px;border-radius:9px;border:1.5px solid #e2e8f0;background:#f8fafc;color:#94a3b8;font-family:'Nunito',sans-serif;font-size:.58rem;font-weight:800;cursor:pointer;text-align:center;transition:all .15s;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.fan-chip .fco{font-size:.95rem;}
+.fan-chip:active{transform:scale(.93);}
+.fan-chip.fc-quiet{background:#faf5ff;color:#7c3aed;border-color:#ddd6fe;}
+.fan-chip.fc-low{background:#f0fdf4;color:#22c55e;border-color:#bbf7d0;}
+.fan-chip.fc-med{background:#eff6ff;color:#3b82f6;border-color:#bfdbfe;}
+.fan-chip.fc-hi{background:#fff7ed;color:#f97316;border-color:#fed7aa;}
+.fan-chip.fc-turbo{background:#fff7ed;color:#f97316;border-color:#fed7aa;}
+
+/* ── NOTCH GOSTERGESI ── */
+.fan-notch-track{display:flex;gap:10px;align-items:flex-end;height:32px;width:100%;justify-content:center;}
+.fn{border-radius:3px;background:#e2e8f0;transition:all .3s;width:22%;}
+.fn:nth-child(1){height:10px;}.fn:nth-child(2){height:21px;}.fn:nth-child(3){height:32px;}
+.fn.on{background:#0ea5e9;}.fn.turbo{background:#f97316;}.fn.quiet{background:#a78bfa;}
+.fan-notch-label{display:flex;align-items:center;gap:6px;font-size:.72rem;font-weight:800;color:#475569;}
+
+/* ── UFLEME YONU ── */
+.vpos-simple{margin:0 20px 8px;padding:10px 14px;background:#fff;border-radius:14px;border:1px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+.vps-lbl{font-size:.65rem;font-weight:800;color:#64748b;margin-bottom:8px;}
+.vps-row{display:flex;gap:10px;}
+.vps-btn{flex:1;height:56px;border-radius:12px;border:1.5px solid #e2e8f0;background:#f8fafc;color:#64748b;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.vps-btn:active{transform:scale(.95);}
+.vps-btn.on{background:#e0f2fe;color:#0ea5e9;border-color:#bae6fd;}
+
+/* ── OZEL MODLAR ── */
+.special-wrap{margin:0 20px 8px;padding:10px 14px;background:#fff;border-radius:14px;border:1px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.05);display:flex;gap:8px;flex-wrap:wrap;}
+
+/* ── KURUT & KAPAT ── */
+.dry-btn{margin:0 20px 10px;padding:12px 14px;border-radius:14px;border:1.5px solid #6ee7b7;background:#f0fdf4;cursor:pointer;display:flex;align-items:center;gap:10px;width:calc(100% - 40px);box-shadow:0 1px 4px rgba(0,0,0,.05);transition:all .15s;text-align:left;}
+.dry-btn.on{background:#ecfdf5;border-color:#34d399;box-shadow:0 3px 10px rgba(52,211,153,.2);}
+.dry-btn:active{transform:scale(.98);}
+.dry-btn-icon{font-size:1.4rem;}
+.dry-btn-text{flex:1;}
+.dry-btn-lbl{font-size:.72rem;font-weight:800;color:#065f46;}
+.dry-btn-sub{font-size:.62rem;color:#047857;margin-top:1px;}
+.dry-btn-arrow{font-size:.8rem;color:#6ee7b7;}
+.dry-banner{margin:0 20px 14px;padding:12px 14px;border-radius:14px;background:#ecfdf5;border:1.5px solid #6ee7b7;display:flex;align-items:center;justify-content:space-between;}
+.dry-left{display:flex;align-items:center;gap:8px;}
+.dry-icon{font-size:1.4rem;}
+.dry-title{font-size:.75rem;font-weight:800;color:#065f46;}
+.dry-sub{font-size:.62rem;color:#047857;margin-top:1px;}
+.dry-stop{padding:7px 12px;border-radius:8px;border:none;background:#ef4444;color:#fff;font-family:'Nunito',sans-serif;font-size:.65rem;font-weight:800;cursor:pointer;}
+
+/* ── ZAMANLAYICI ── */
+.tmr{padding:14px;}
+.tmr-summary{padding:8px 12px;background:#f0f9ff;border-radius:10px;border:1px solid #bae6fd;font-size:.65rem;font-weight:700;color:#0ea5e9;display:none;margin-bottom:10px;}
+.tmr-summary.on{display:block;}
+.tmr-info{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:11px 13px;font-size:.65rem;color:#3b82f6;line-height:1.55;margin-bottom:12px;}
+.task-card{background:#fff;border-radius:14px;padding:14px;border:1px solid #e2e8f0;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+.task-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.task-num{font-size:.65rem;font-weight:800;color:#94a3b8;letter-spacing:1px;text-transform:uppercase;}
+.task-del{width:28px;height:28px;border-radius:50%;border:none;background:#fef2f2;color:#ef4444;font-size:.8rem;cursor:pointer;}
+.seg{display:flex;gap:5px;margin-bottom:10px;}
+.seg .opt{flex:1;padding:8px 4px;border-radius:9px;border:1px solid #e2e8f0;background:#f8fafc;color:#94a3b8;font-family:'Nunito',sans-serif;font-size:.6rem;font-weight:800;cursor:pointer;text-align:center;transition:all .15s;}
+.seg .opt.on-sky{background:#e0f2fe;color:#0284c7;border-color:#7dd3fc;}
+.seg .opt.on-red{background:#fef2f2;color:#ef4444;border-color:#fecaca;}
+.seg .opt.on-grn{background:#f0fdf4;color:#22c55e;border-color:#bbf7d0;}
+.seg .opt.on-c{background:#e0f7ff;color:#0ea5e9;border-color:#7dd3fc;}
+.seg .opt.on-h{background:#fff4ec;color:#f97316;border-color:#fdba74;}
+.seg .opt.on-a{background:#fefce8;color:#ca8a04;border-color:#fde047;}
+.seg .opt.dis{opacity:.38;pointer-events:none;}
+.seg-label{font-size:.56rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.7px;margin:2px 0 6px;}
+.time-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+.tlabel{font-size:.62rem;font-weight:800;color:#94a3b8;flex:0 0 auto;}
+.dur-wrap{display:flex;align-items:center;gap:4px;}
+.tinput{width:52px;padding:8px 4px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;color:#1e293b;font-family:'Nunito',sans-serif;font-size:1.1rem;font-weight:800;text-align:center;outline:none;}
+.tinput:focus{border-color:#0ea5e9;}
+.tsep{color:#94a3b8;font-size:.75rem;font-weight:700;}
+.savebtn{margin-left:auto;padding:8px 14px;border-radius:9px;border:none;background:#0ea5e9;color:#fff;font-family:'Nunito',sans-serif;font-size:.65rem;font-weight:800;cursor:pointer;}
+.task-status{font-size:.65rem;font-weight:700;padding:6px 10px;border-radius:8px;text-align:center;}
+.ts0{background:#fef2f2;color:#ef4444;}
+.ts1{background:#f0fdf4;color:#22c55e;}
+.ts2{background:#ecfdf5;color:#10b981;}
+.task-countdown{font-size:.7rem;font-weight:800;color:#0ea5e9;text-align:center;padding:4px 0 0;}
+.add-task{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;border-radius:12px;border:1.5px dashed #bae6fd;background:#f0f9ff;width:100%;font-family:'Nunito',sans-serif;font-size:.75rem;font-weight:800;color:#0ea5e9;cursor:pointer;transition:all .15s;margin-bottom:10px;}
+
+/* gun secici */
+.days-row{display:flex;gap:4px;margin-bottom:10px;}
+.daychip{flex:1;padding:8px 0;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;color:#94a3b8;font-size:.56rem;font-weight:800;text-align:center;cursor:pointer;transition:all .15s;}
+.daychip.on{background:#0ea5e9;color:#fff;border-color:#0ea5e9;}
+/* sicaklik esik satiri */
+.thr-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+.thr-unit{font-size:.85rem;font-weight:800;color:#64748b;}
+/* aktif gorev meta */
+.task-when{font-size:.72rem;font-weight:800;color:#0ea5e9;text-align:center;padding:2px 0 4px;}
+.task-days{font-size:.58rem;font-weight:700;color:#94a3b8;text-align:center;padding-bottom:8px;}
+.type-badge{display:inline-block;font-size:.52rem;font-weight:800;letter-spacing:.5px;padding:3px 9px;border-radius:8px;margin-bottom:10px;}
+.tb-0{background:#eef2ff;color:#6366f1;}
+.tb-1{background:#e0f2fe;color:#0284c7;}
+.tb-2{background:#fff4ec;color:#f97316;}
+
+/* ── SICAKLIK PASİF (Fan/Oto/Nem/iClean) ── */
+.temp-dim .circle-bg{opacity:.15;}
+.temp-dim .circle-svg{opacity:.15;}
+.temp-dim .cc-temp{opacity:.25;}
+.temp-dim .cc-unit{opacity:.25;}
+.temp-dim .cc-label{opacity:.25;}
+.temp-dim .t-circle{opacity:.2;pointer-events:none;cursor:default;}
+
+/* ── iCLEAN KİLİT ── */
+.clean-lock{opacity:.2;pointer-events:none;cursor:default;}
+.clean-active{background:#fff7ed !important;border-color:#fed7aa !important;color:#f97316 !important;}
+.clean-timer{font-size:.6rem;font-weight:800;color:#f97316;text-align:center;margin-top:4px;}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(8px);background:#1e293b;border-radius:16px;padding:8px 16px;font-size:.73rem;font-weight:700;color:#f1f5f9;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap;z-index:999;}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+/* ── KONTROL: TEK EKRAN (sikistirilmis duzen, fitPage ile ekrana olceklenir) ── */
+body{min-height:100dvh;}
+#pg1{padding:0 0 6px;}
+#pg1 .status-bar{padding:4px 16px 0;}
+#pg1 .mode-bar{padding:4px 12px 0 !important;}
+#pg1 .mchip{padding:5px 2px;gap:1px;}
+#pg1 .circle-wrap{position:relative;padding:4px 0 2px;}
+#pg1 .circle-container{width:184px;height:184px;}
+#pg1 .circle-bg{width:150px;height:150px;}
+#pg1 .cc-label{display:block;font-size:.6rem;line-height:1;}
+#pg1 .cc-temp{font-size:2.4rem;line-height:1.05;}
+#pg1 .cc-mode{font-size:.68rem;padding:2px 10px;margin:2px auto;white-space:nowrap;}
+#pg1 .pow-btn-inner{margin:3px auto 0;}
+#pg1 .cc-clock{display:none;}
+#pg1 .temp-btns{position:absolute;left:0;right:0;top:50%;margin:-26px 0 0;padding:0 26px;justify-content:space-between;pointer-events:none;}
+#pg1 .t-circle{width:52px;height:52px;pointer-events:auto;}
+#pg1 .temp-bar-wrap,#pg1 .fan-ctrl-wrap,#pg1 .vpos-simple,#pg1 .special-wrap{margin:0 12px 6px !important;padding:6px 10px;}
+#pg1 .temp-bar-header{margin-bottom:2px;}
+#pg1 .temp-color-wrap{gap:8px;}
+#pg1 .temp-color-wrap>span{font-size:1.2rem !important;}
+#pg1 .temp-bar-range{margin-top:1px;line-height:1.1;}
+#pg1 .im-mode{font-size:1.05rem;margin-top:-10px;line-height:1;}
+#pg1 .fan-ctrl-wrap{position:relative;}
+#pg1 .fan-ctrl-lbl{position:absolute;left:10px;top:8px;margin:0;}
+#pg1 .fan-notch-label{position:absolute;right:10px;top:7px;margin:0 !important;}
+#pg1 .fan-notch-track{height:20px;gap:6px;margin-bottom:6px !important;}
+#pg1 .fn{width:34px;}
+#pg1 .fn:nth-child(1){height:7px;}#pg1 .fn:nth-child(2){height:13px;}#pg1 .fn:nth-child(3){height:20px;}
+#pg1 .fan-chip{padding:4px 2px;gap:1px;}
+#pg1 .vps-lbl{margin-bottom:4px;}
+#pg1 .vps-row{gap:6px;}
+#pg1 .vps-btn{height:36px;border-radius:10px;}
+#pg1 .special-wrap .fan-chip{flex-direction:row;justify-content:center;gap:5px;padding:5px 4px;font-size:.62rem;}
+#pg1 .dry-btn{margin:0 12px;padding:5px 12px;width:calc(100% - 24px);}
+#pg1 .dry-banner{margin:0 12px;padding:5px 12px;}
+
+.dev-nm{flex:1;min-width:0;margin:0 8px;text-align:center;font-size:.78rem;font-weight:800;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.wifi-wrap,.task-badge{flex-shrink:0;}
+/* ── AYARLAR: TEK EKRAN ── */
+#pg4{padding:8px 0 6px;}
+.sc{margin:0 12px 7px;padding:9px 12px;background:#fff;border-radius:14px;border:1px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+.sc2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.sc-h{display:flex;align-items:center;justify-content:space-between;font-size:.74rem;font-weight:800;color:#64748b;margin-bottom:6px;}
+.sc-r{display:flex;align-items:center;gap:8px;}
+.sc-in{flex:1;min-width:0;padding:8px 10px;border:1.5px solid #e2e8f0;border-radius:10px;font-family:'Nunito',sans-serif;font-size:.85rem;font-weight:700;color:#1e293b;background:#f8fafc;outline:none;}
+.sc-in:focus{border-color:#0ea5e9;}
+.sc-b{padding:10px 16px;border-radius:10px;border:none;background:#0ea5e9;color:#fff;font-family:'Nunito',sans-serif;font-size:.74rem;font-weight:800;cursor:pointer;}
+.sc-t{padding:5px 14px;border-radius:20px;border:none;font-family:'Nunito',sans-serif;font-size:.66rem;font-weight:800;cursor:pointer;}
+.sc-c{width:36px;height:36px;flex-shrink:0;border-radius:50%;border:1.5px solid #e2e8f0;background:#f8fafc;font-size:1.1rem;font-weight:800;cursor:pointer;color:#64748b;}
+.sc-v{flex:1;text-align:center;font-size:1.05rem;font-weight:900;color:#0ea5e9;white-space:nowrap;}
+.sc-n{font-size:.68rem;color:#64748b;line-height:1.4;margin-top:6px;}
+.sc-s{font-size:.68rem;font-weight:700;color:#64748b;text-align:center;margin-top:5px;}
+.sc-s:empty{display:none;}
+</style>
+</head>
+<body>
+
+<!-- SEKMELER -->
+<div class="tabs">
+  <div class="tab on" id="tab1" onclick="showTab(1)">&#9889; KONTROL</div>
+  <div class="tab"    id="tab3" onclick="showTab(3)">&#9201; ZAMANLAYICI</div>
+  <div class="tab"    id="tab4" onclick="showTab(4)">&#9881;&#65039; AYARLAR</div>
+</div>
+
+<!-- KONTROL SEKMESI -->
+<div class="pg on" id="pg1">
+  <div class="status-bar">
+    <div class="wifi-wrap">
+      <div class="wifi-dot" id="wdot"></div>
+      <span class="wifi-lbl" id="wlbl">WiFi</span>
+    </div>
+    <span class="dev-nm" id="devNm"></span>
+    <span class="task-badge" id="taskBadge">&#9201;&#65039; Gorev Aktif</span>
+  </div>
+
+  <div class="err-banner" id="errBanner">
+    <span class="err-icon">&#9888;&#65039;</span>
+    <div class="err-text">
+      <div class="err-title">Klima Dogrulama Hatasi</div>
+      <div class="err-msg" id="errMsg"></div>
+    </div>
+    <button class="err-close" onclick="closeErr()">&#10005;</button>
+  </div>
+
+  <!-- MOD SECIMI -->
+  <div class="mode-bar" style="padding-top:10px;">
+    <button class="mchip" id="mc0" onclick="cmd('mode','v=0')"><span class="mico">&#10052;&#65039;</span>Sogutma</button>
+    <button class="mchip" id="mc1" onclick="cmd('mode','v=1')"><span class="mico">&#128293;</span>Isitma</button>
+    <button class="mchip" id="mc2" onclick="cmd('mode','v=2')"><span class="mico">&#128167;</span>Nem</button>
+    <button class="mchip" id="mc3" onclick="cmd('mode','v=3')"><span class="mico">&#127744;</span>Fan</button>
+    <button class="mchip" id="mc4" onclick="cmd('mode','v=4')"><span class="mico">&#128260;</span>Oto</button>
+  </div>
+
+  <!-- SICAKLIK CEMBERI -->
+  <div class="circle-wrap">
+    <div class="circle-container">
+      <div class="circle-bg" id="circlebg"></div>
+      <svg class="circle-svg" viewBox="0 0 100 100">
+        <circle class="track"    cx="50" cy="50" r="42" stroke-dasharray="220" stroke-dashoffset="0"/>
+        <circle class="progress" id="cprog" cx="50" cy="50" r="42" stroke-dasharray="220" stroke-dashoffset="220"/>
+      </svg>
+      <div class="circle-center">
+        <span class="cc-label">Hedef</span>
+        <div class="cc-temp"><span id="ctemp">24</span><span class="cc-unit">&#176;C</span></div>
+        <div class="cc-mode" id="ccmode">SOGUTMA</div>
+        <button class="pow-btn-inner off" id="pb1" onclick="cmd('power')"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 3 L12 12 M7 6.3 A8 8 0 1 0 17 6.3" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button>
+        <div class="cc-clock" id="iclk">&nbsp;</div>
+      </div>
+    </div>
+    <div class="temp-btns">
+      <button class="t-circle minus" onclick="cmd('td')">&#8722;</button>
+      <button class="t-circle plus"  onclick="cmd('tu')">+</button>
+    </div>
+  </div>
+
+  <!-- UFLEME SICAKLIGI -->
+  <div class="temp-bar-wrap">
+    <div class="temp-bar-header">
+      <span class="temp-bar-lbl" id="tempLbl">&#127777;&#65039; Ufleme Sicakligi</span>
+      <span class="temp-bar-val" id="irt">--&#176;C</span>
+    </div>
+    <div class="temp-color-wrap">
+      <span style="font-size:2rem;">&#127777;&#65039;</span>
+      <div style="flex:1">
+        <div class="temp-color-bar"><div class="temp-color-fill" id="tempbar"></div></div>
+        <div class="temp-bar-range"><span>-20&#176;C</span><span>70&#176;C</span></div>
+      </div>
+    </div>
+    <div class="im-mode" id="imv">Sogutma</div>
+  </div>
+
+  <!-- FAN HIZI -->
+  <div class="fan-ctrl-wrap">
+    <div class="fan-ctrl-lbl">&#128168; Fan Hizi</div>
+    <div class="fan-notch-track" style="margin-bottom:8px;">
+      <div class="fn" id="fn0"></div>
+      <div class="fn" id="fn1"></div>
+      <div class="fn" id="fn2"></div>
+    </div>
+    <div class="fan-notch-label" style="justify-content:center;margin-bottom:10px;">
+      <span id="fanlbl">DUSUK</span><span id="fanico">&#127788;&#65039;</span>
+    </div>
+    <div class="fan-chips">
+      <button class="fan-chip" id="fc-qu" onclick="cmd('quiet')"><span class="fco">&#128263;</span>SESSIZ</button>
+      <button class="fan-chip" id="fc-1"  onclick="cmd('fan','v=1')"><span class="fco">&#127788;&#65039;</span>DUSUK</button>
+      <button class="fan-chip" id="fc-2"  onclick="cmd('fan','v=2')"><span class="fco">&#128168;</span>ORTA</button>
+      <button class="fan-chip" id="fc-3"  onclick="cmd('fan','v=3')"><span class="fco">&#127786;&#65039;</span>YUKSEK</button>
+      <button class="fan-chip" id="fc-tr" onclick="turboClick()"><span class="fco">&#9889;</span>TURBO</button>
+    </div>
+  </div>
+
+  <!-- UFLEME YONU -->
+  <div class="vpos-simple">
+    <div class="vps-lbl">&#8597; Ufleme Yonu</div>
+    <div class="vps-row">
+      <button class="vps-btn" id="vsw"  onclick="vpos(0)"><svg width="22" height="22" viewBox="0 0 28 28"><path d="M14 4 L14 24 M8 10 L14 4 L20 10 M8 18 L14 24 L20 18" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="vps-btn" id="vp1b" onclick="vpos(1)"><svg width="22" height="22" viewBox="0 0 28 28"><path d="M4 20 L14 8 L24 20" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="vps-btn" id="vp2b" onclick="vpos(2)"><svg width="22" height="22" viewBox="0 0 28 28"><path d="M4 17 L14 8 L24 17 M14 12 L14 22" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="vps-btn" id="vp3b" onclick="vpos(3)"><svg width="22" height="22" viewBox="0 0 28 28"><path d="M4 14 L24 14 M18 8 L24 14 L18 20" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="vps-btn" id="vp4b" onclick="vpos(4)"><svg width="22" height="22" viewBox="0 0 28 28"><path d="M4 11 L14 20 L24 11 M14 16 L14 6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="vps-btn" id="vp5b" onclick="vpos(5)"><svg width="22" height="22" viewBox="0 0 28 28"><path d="M4 8 L14 20 L24 8" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
+
+  <!-- OZEL MODLAR: ECO, iCLEAN, SWING H -->
+  <div class="special-wrap">
+    <button class="fan-chip" id="s-eco"   onclick="ecoClick()"   style="flex:1;min-width:80px;"><span class="fco">&#9851;&#65039;</span>ECO</button>
+    <div style="flex:1;min-width:80px;display:flex;flex-direction:column;align-items:center;">
+      <button class="fan-chip" id="s-clean" onclick="cleanClick()" style="width:100%;"><span class="fco">&#129529;</span>iCLEAN</button>
+      <div class="clean-timer" id="cleanTimer" style="display:none;"></div>
+    </div>
+    <button class="fan-chip" id="s-sh" onclick="cmd('sh')" style="flex:1;min-width:80px;"><span class="fco">&#8596;&#65039;</span>SWING H</button>
+  </div>
+
+  <!-- OTO KURUT TOGGLE -->
+  <div class="special-wrap" style="margin-top:-8px;">
+    <button class="fan-chip" id="s-adry" onclick="cmd('autodry')" style="flex:1;">
+      <span class="fco">&#127788;&#65039;</span>OTO KURUT &amp; KAPAT
+    </button>
+  </div>
+
+  <!-- KURUT & KAPAT -->
+  <button class="dry-btn" id="drybtn" onclick="dryToggle()">
+    <span class="dry-btn-icon">&#127788;&#65039;</span>
+    <div class="dry-btn-text">
+      <div class="dry-btn-lbl">Kurut &amp; Kapat</div>
+      <div class="dry-btn-sub" id="drybtnSub">15 dk fan &rarr; otomatik kapat</div>
+    </div>
+    <div class="dry-btn-arrow">&#9658;</div>
+  </button>
+  <div class="dry-banner" id="drybanner" style="display:none">
+    <div class="dry-left">
+      <span class="dry-icon">&#127788;&#65039;</span>
+      <div>
+        <div class="dry-title">Bakteriyel Kurutma Aktif</div>
+        <div class="dry-sub" id="drysub">Kalan: -- dakika</div>
+      </div>
+    </div>
+    <button class="dry-stop" onclick="cmd('dryoff')">Durdur</button>
+  </div>
+</div>
+
+<!-- ZAMANLAYICI SEKMESI -->
+<div class="pg" id="pg3">
+<div class="tmr">
+  <div class="tmr-summary" id="tmrSummary"></div>
+  <div class="tmr-info">
+    <strong>&#9201; Gorev Zamanlayici</strong><br>
+    <strong>Sure:</strong> belirtilen sure sonra calisir (tek seferlik).<br>
+    <strong>Saat:</strong> secili gunlerde her gun o saatte calisir.<br>
+    <strong>Sicaklik:</strong> oda sicakligi esigi gecince klimayi acar.<br>
+    En fazla 6 gorev. Saat/Sicaklik gorevleri kalici; Sure gorevi reset'te silinir.
+  </div>
+  <div id="taskList"></div>
+  <button class="add-task" id="addTaskBtn" onclick="addTask()">+ Yeni Gorev Ekle</button>
+</div>
+</div>
+
+<!-- AYARLAR -->
+<div class="pg" id="pg4">
+
+  <!-- CIHAZ ADI -->
+  <div class="sc">
+    <div class="sc-r">
+      <span style="font-size:.74rem;font-weight:800;color:#64748b;white-space:nowrap;">&#127991;&#65039; Ad</span>
+      <input id="devName" class="sc-in" type="text" maxlength="24" placeholder="Akıllı Kumanda" autocomplete="off" spellcheck="false">
+      <button class="sc-b" onclick="saveName()">Kaydet</button>
+    </div>
+  </div>
+
+  <!-- MQTT -->
+  <div class="sc">
+    <div class="sc-h"><span>&#127760; MQTT Sunucu</span><b id="setMqtt">-</b></div>
+    <div class="sc-r">
+      <input id="mqttInput" class="sc-in" type="text" placeholder="Or. 192.168.1.10 (bos: kapali)" autocapitalize="off" autocomplete="off">
+      <button class="sc-b" onclick="saveMqtt()">Kaydet</button>
+    </div>
+    <div class="sc-s" id="mqttSt"></div>
+  </div>
+
+  <!-- TELEGRAM -->
+  <div class="sc">
+    <div class="sc-h"><span>&#9992;&#65039; Telegram <b id="tgSt" style="margin-left:4px;">-</b></span>
+      <button class="sc-t" id="tgToggle" onclick="cmd('tgen')">-</button></div>
+    <div class="sc-r">
+      <input id="tgKey" class="sc-in" type="text" placeholder="Bot anahtari" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <button class="sc-b" onclick="saveTg()">Kaydet</button>
+    </div>
+    <div class="sc-r" id="tgPair" style="margin-top:7px;">
+      <b id="tgWho" style="flex:1;min-width:0;font-size:.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></b>
+      <button class="sc-t" id="tgPairBtn" onclick="pairTg()" style="background:#e0f2fe;color:#0284c7;"></button>
+    </div>
+    <div class="sc-n" id="tgHint"></div>
+  </div>
+
+  <!-- SURELER -->
+  <div class="sc sc2">
+    <div>
+      <div class="sc-h"><span>&#129529; iClean Suresi</span></div>
+      <div class="sc-r"><button class="sc-c" onclick="adjClean(-5)">&#8722;</button><div class="sc-v" id="cleanMinVal">30 dk</div><button class="sc-c" onclick="adjClean(5)">+</button></div>
+    </div>
+    <div>
+      <div class="sc-h"><span>&#127788;&#65039; Kurutma Suresi</span></div>
+      <div class="sc-r"><button class="sc-c" onclick="adjDry(-1)">&#8722;</button><div class="sc-v" id="dryMinVal">15 dk</div><button class="sc-c" onclick="adjDry(1)">+</button></div>
+    </div>
+  </div>
+
+  <!-- HATA ALGILAMA -->
+  <div class="sc">
+    <div class="sc-h"><span>&#9888;&#65039; Hata Algilama</span><button class="sc-t" id="verifyToggle" onclick="cmd('setverify')">-</button></div>
+    <div class="sc-n"><b>Aktif:</b> Klima sogutmuyor/isitmiyorsa kapatilir (sensor ufleme agzinda olmali). <b>Pasif:</b> Sadece uyari verir.</div>
+  </div>
+
+  <!-- BAGLANTI -->
+  <div class="sc sc2" style="background:#f0f9ff;border-color:#bae6fd;">
+    <div class="sc-h" style="margin:0;"><span>&#128246; WiFi</span><b id="setWifi">-</b></div>
+    <div class="sc-h" style="margin:0;"><span>&#128337; Saat</span><b id="setNtp">-</b></div>
+  </div>
+
+  <!-- AP / WIFI KURULUM -->
+  <div class="sc">
+    <div class="sc-n" style="margin:0 0 6px;"><b>Akilli-Kumanda</b> agini acar (5 dk), WiFi ve MQTT oradan degistirilir. Bu surede panel kapanir.</div>
+    <button class="sc-b" id="apBtn" onclick="startAP()" style="width:100%;background:#f59e0b;">&#128246; WiFi Kurulumu (AP Modu)</button>
+    <div class="sc-s" id="apSt"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var MNAMES=['SOGUTMA','ISITMA','NEM ALMA','FAN','OTOMATIK'];
+var MSHORT=['Sogutma','Isitma','Nem Alma','Fan','Otomatik'];
+var MTAG  =['c','h','d','f','a'];
+var MCLS  =['on-c','on-h','on-d','on-f','on-a'];
+var DAYS=['Pzt','Sal','Car','Per','Cum','Cmt','Paz'];
+var TMODE_NAME={0:'Soguk',1:'Sicak',4:'Oto'};
+// Yeni gorev formu calisma durumu (ayni anda tek form acik)
+var nf={ty:0,ac:0,md:0,dir:1,days:0,h:0,m:30,tmp:28};
+
+var st={p:0,t:24,m:0,f:1,sv:0,sh:0,vp:0,tr:0,qu:0,cl:0,ec:0,sl:0,iv:0,hl:0,
+        dry:0,drm:0,rt:0,wifi:0,mqtt:0,verr:0,vmsg:'',adry:0,veren:1,clmin:30,mqsrv:'',nm:'',tge:0,tgk:0,tgs:0,tgp:0,tgc:'',tgn:'',
+        tasks:[{a:0,ty:0,ac:0,md:0,rem:0,hh:0,mm:0,tmp:0,dir:1,days:0},
+               {a:0,ty:0,ac:0,md:0,rem:0,hh:0,mm:0,tmp:0,dir:1,days:0},
+               {a:0,ty:0,ac:0,md:0,rem:0,hh:0,mm:0,tmp:0,dir:1,days:0},
+               {a:0,ty:0,ac:0,md:0,rem:0,hh:0,mm:0,tmp:0,dir:1,days:0},
+               {a:0,ty:0,ac:0,md:0,rem:0,hh:0,mm:0,tmp:0,dir:1,days:0},
+               {a:0,ty:0,ac:0,md:0,rem:0,hh:0,mm:0,tmp:0,dir:1,days:0}]};
+
+// ── SEKME ──────────────────────────────────────────────────────────────────
+function showTab(n){
+  [1,3,4].forEach(function(i){
+    document.getElementById('tab'+i).className='tab'+(i==n?' on':'');
+    document.getElementById('pg'+i).className='pg'+(i==n?' on':'');
+  });
+  if(n==3) renderTasks();
+  if(n==4) updateSettings();
+  fitPage();
+}
+
+// ── TEK EKRANA SIGDIR ──────────────────────────────────────────────────────
+// Kontrol ve Ayarlar sekmelerini telefonun gorunen yuksekligine gore olcekler.
+function fitPage(){
+  var p=document.querySelector('#pg1.on,#pg4.on');
+  if(!p) return;
+  var ae=document.activeElement;
+  if(ae&&ae.tagName==='INPUT') return;        // klavye acikken olcekleme
+  p.style.zoom=1;
+  var avail=window.innerHeight-document.querySelector('.tabs').offsetHeight-6;
+  var z=Math.min(1.15,Math.max(0.7,avail/p.offsetHeight));
+  z=Math.floor(z*100)/100;
+  p.style.zoom=z;
+  // olcek degisince satirlar yeniden bolunebilir: hala tasiyorsa biraz daha kucult
+  while(z>0.7&&document.documentElement.scrollHeight>window.innerHeight){z-=0.01;p.style.zoom=z;}
+}
+window.addEventListener('resize',fitPage);
+document.addEventListener('focusout',function(){setTimeout(fitPage,300);});
+
+// ── KOMUT ──────────────────────────────────────────────────────────────────
+function cmd(c,extra){
+  fetch('/cmd?c='+c+(extra?'&'+extra:''))
+    .then(function(r){return r.json();})
+    .then(function(d){st=d;ui();msgToast(c);})
+    .catch(function(){toast('Baglanti hatasi');});
+}
+
+function vpos(v){
+  fetch('/cmd?c=vpos&v='+v)
+    .then(function(r){return r.json();})
+    .then(function(d){
+      st=d;ui();
+      toast(['Swing','En Ust','2.Nokta','Orta','4.Nokta','En Alt'][v]);
+    })
+    .catch(function(){toast('Hata');});
+}
+
+function turboClick(){
+  if(st.m!==0&&st.m!==1){toast('Turbo: Sadece Sogutma/Isitma');return;}
+  cmd('turbo');
+}
+
+function ecoClick(){
+  if(st.m!==0){toast('ECO: Sadece Sogutma modu');return;}
+  cmd('eco');
+}
+
+function cleanClick(){
+  if(st.cl){cmd('clean');return;}                       // aktifse iptal et
+  if(st.p){toast('iCLEAN icin once klimayi kapatin');return;}
+  cmd('clean');
+}
+
+function dryToggle(){
+  if(st.dry) cmd('dryoff'); else cmd('dryon');
+}
+
+var errDismissed=false;
+function closeErr(){
+  document.getElementById('errBanner').classList.remove('on');
+  fitPage();
+  errDismissed=true;   // kullanici kapatti: hata temizlenip yeniden olusana kadar gosterme
+}
+
+// ── POLL ───────────────────────────────────────────────────────────────────
+function poll(){
+  fetch('/cmd?c=s')
+    .then(function(r){return r.json();})
+    .then(function(d){
+      st=d;
+      ui();
+      // Zamanlayici sekmesi aciksa VE yeni gorev formu yoksa renderTasks
+      var pg3active = document.getElementById('pg3').className.indexOf('on')>=0;
+      var formOpen  = document.querySelector('.nfcard');
+      if(pg3active && !formOpen) renderTasks();
+    })
+    .catch(function(){});
+}
+
+// ── UI GUNCELLEME ──────────────────────────────────────────────────────────
+function ui(){
+  var mc = MTAG[st.m] || 'c';
+  var rt = parseFloat(st.rt);
+
+  // Cihaz adi
+  if(st.nm){document.title=st.nm;document.getElementById('devNm').textContent=st.nm;}
+
+  // WiFi
+  var wd=document.getElementById('wdot'), wl=document.getElementById('wlbl');
+  if(wd) wd.className='wifi-dot'+(st.wifi?' on':'');
+  if(wl){wl.className='wifi-lbl'+(st.wifi?' on':'');wl.textContent=st.wifi?'WiFi Bagli':'WiFi Yok';}
+
+  // Hata banner
+  var eb=document.getElementById('errBanner'), em=document.getElementById('errMsg');
+  if(st.verr){
+    if(!errDismissed){                       // kullanici X'e basmadiysa goster
+      if(eb) eb.classList.add('on');
+      if(em) em.textContent=st.vmsg||'';
+    }
+  } else {
+    errDismissed=false;                      // hata temizlendi: bir sonraki hatada yeniden gorunur
+    if(eb) eb.classList.remove('on');
+  }
+
+  // Gorev rozeti
+  var hast = st.tasks && st.tasks.some(function(t){return t.a;});
+  var aktif = st.tasks ? st.tasks.filter(function(t){return t.a;}).length : 0;
+  var tb=document.getElementById('taskBadge');
+  if(tb){tb.className='task-badge'+(hast?' on':'');tb.textContent='\u23F1\uFE0F '+aktif+' Gorev Aktif';}
+
+  // Zamanlayici ozeti
+  var ts=document.getElementById('tmrSummary');
+  if(ts){ts.className='tmr-summary'+(hast?' on':'');if(hast)ts.textContent=aktif+' aktif gorev calisiyor';}
+
+  // Guc butonu
+  var pb=document.getElementById('pb1');
+  if(pb) pb.className='pow-btn-inner '+(st.p?'on':'off');
+
+  // Mod chip'leri
+  for(var i=0;i<5;i++){
+    var e=document.getElementById('mc'+i);
+    if(e) e.className='mchip'+(st.m==i&&st.p?' '+MCLS[i]:'');
+  }
+
+  // Daire renk ve arkaplan
+  var MBGCLR={c:'rgba(14,165,233,.07)',h:'rgba(249,115,22,.07)',
+              d:'rgba(59,130,246,.07)',f:'rgba(34,197,94,.07)',a:'rgba(234,179,8,.07)'};
+  var MCCLS ={c:'mc',h:'mh',d:'md',f:'mf',a:'ma'};
+  var ccm=document.getElementById('ccmode');
+  var cbg=document.getElementById('circlebg');
+  if(ccm){ccm.textContent=st.p?MNAMES[st.m]:'KAPALI';ccm.className='cc-mode '+(st.p?MCCLS[mc]:'moff');}
+  if(cbg) cbg.style.background=st.p?(MBGCLR[mc]||MBGCLR.c):'rgba(239,68,68,.04)';
+
+  // Sicaklik ve progress
+  document.getElementById('ctemp').textContent=st.t;
+  var prog=document.getElementById('cprog');
+  prog.style.strokeDashoffset=220-((st.t-16)/16)*220;
+  var clrs={c:'#0ea5e9',h:'#f97316',d:'#3b82f6',f:'#22c55e',a:'#eab308'};
+  prog.style.stroke=st.p?(clrs[mc]||'#0ea5e9'):'#e2e8f0';
+
+  // Ufleme sicakligi bar
+  var irtEl=document.getElementById('irt');
+  if(irtEl) irtEl.textContent=st.smode===3?'Sensor yok':rt>-90?(rt.toFixed(1)+'\u00B0C'):'--\u00B0C';
+  var lblEl=document.getElementById('tempLbl');
+  if(lblEl) lblEl.innerHTML=(st.smode===0?'&#127777;&#65039; Ufleme Sicakligi':'&#127777;&#65039; Oda Sicakligi');
+  var imvEl=document.getElementById('imv');
+  if(imvEl){ imvEl.textContent=MSHORT[st.m]; imvEl.style.color=clrs[mc]||'#0ea5e9'; }
+  var tbEl=document.getElementById('tempbar');
+  if(tbEl){
+    var pct=rt>-90?Math.min(Math.max(((rt+20)/90)*100,2),100):0;
+    tbEl.style.width=pct+'%';
+    var tc;
+    if(rt<=-90)tc='#e2e8f0';
+    else if(rt<=0)tc='#bfdbfe'; else if(rt<8)tc='#60a5fa';
+    else if(rt<15)tc='#34d399'; else if(rt<25)tc='#34d399';
+    else if(rt<35)tc='#fbbf24'; else if(rt<50)tc='#f97316';
+    else tc='#ef4444';
+    tbEl.style.background='linear-gradient(90deg,'+tc+'33,'+tc+')';
+  }
+
+  // Fan notch gostergesi
+  var notchCls   = st.tr?'turbo':(st.qu?'quiet':'on');
+  var notchCount = st.tr?3:(st.qu?0:(st.f>=1?st.f:1));
+  for(var i=0;i<3;i++){
+    var fn=document.getElementById('fn'+i);
+    if(fn) fn.className='fn'+(i<notchCount?' '+notchCls:'');
+  }
+  var flic=document.getElementById('fanico'), fllb=document.getElementById('fanlbl');
+  if(st.tr){
+    if(fllb){fllb.textContent='TURBO';fllb.style.color='#f97316';}
+    if(flic) flic.innerHTML='&#9889;';
+  } else if(st.qu){
+    if(fllb){fllb.textContent='SESSIZ';fllb.style.color='#7c3aed';}
+    if(flic) flic.innerHTML='&#128263;';
+  } else {
+    var FL=['--','DUSUK','ORTA','YUKSEK'];
+    var FI=['&#128260;','&#127788;&#65039;','&#128168;','&#127786;&#65039;'];
+    if(fllb){fllb.textContent=FL[st.f]||'DUSUK';fllb.style.color='';}
+    if(flic) flic.innerHTML=FI[st.f]||'&#127788;&#65039;';
+  }
+
+  // Fan chip'leri
+  var chips={
+    'fc-qu':{on:st.qu,              cls:'fc-quiet'},
+    'fc-1' :{on:!st.tr&&!st.qu&&st.f==1, cls:'fc-low'},
+    'fc-2' :{on:!st.tr&&!st.qu&&st.f==2, cls:'fc-med'},
+    'fc-3' :{on:!st.tr&&!st.qu&&st.f==3, cls:'fc-hi'},
+    'fc-tr':{on:st.tr,              cls:'fc-turbo'}
+  };
+  for(var id in chips){
+    var e=document.getElementById(id);
+    if(e) e.className='fan-chip'+(chips[id].on?' '+chips[id].cls:'');
+  }
+  var trOk=(st.m===0||st.m===1);
+  var fctr=document.getElementById('fc-tr');
+  if(fctr) fctr.style.opacity=trOk?'1':'0.35';
+
+  // Ufleme yonu butonlari
+  var vmap={
+    'vsw' :st.sv,
+    'vp1b':!st.sv&&st.vp==1,
+    'vp2b':!st.sv&&st.vp==2,
+    'vp3b':!st.sv&&st.vp==3,
+    'vp4b':!st.sv&&st.vp==4,
+    'vp5b':!st.sv&&st.vp==5
+  };
+  for(var id in vmap){
+    var el=document.getElementById(id);
+    if(el) el.className='vps-btn'+(vmap[id]?' on':'');
+  }
+
+  // Sicaklik dairesi - Fan/Oto/Nem/iClean modlarinda pasif
+  var tempDim = (st.m===2||st.m===3||st.m===4||st.cl);
+  var cw=document.getElementById('circle-wrap-inner');
+  var circleWrap=document.querySelector('.circle-wrap');
+  if(circleWrap){
+    // circle-wrap icindeki container'a class ekle
+    var cc=document.querySelector('.circle-container');
+    if(cc) cc.className='circle-container'+(tempDim?' temp-dim':'');
+  }
+  var tempBtns=document.querySelector('.temp-btns');
+  if(tempBtns) tempBtns.className='temp-btns'+(tempDim?' temp-dim':'');
+
+  // iClean aktifken tüm butonlar kilitli, sadece iClean aktif
+  var allLockable=['.mode-bar','.fan-ctrl-wrap','.vpos-simple','.dry-btn'];
+  if(st.cl){
+    allLockable.forEach(function(sel){
+      var el=document.querySelector(sel);
+      if(el) el.classList.add('clean-lock');
+    });
+    // iClean geri sayac
+    var ct=document.getElementById('cleanTimer');
+    if(ct&&st.clr>0){
+      ct.style.display='block';
+      var m=Math.floor(st.clr/60),s=st.clr%60;
+      ct.textContent=m+'dk '+s+'sn';
+    }
+  } else {
+    allLockable.forEach(function(sel){
+      var el=document.querySelector(sel);
+      if(el) el.classList.remove('clean-lock');
+    });
+    var ct=document.getElementById('cleanTimer');
+    if(ct) ct.style.display='none';
+  }
+  // iClean chip rengi (klima acikken baslatilamaz -> soluk)
+  var sclEl=document.getElementById('s-clean');
+  if(sclEl){
+    sclEl.className='fan-chip'+(st.cl?' clean-active':'');
+    sclEl.style.opacity=(st.p&&!st.cl)?'0.35':'1';
+  }
+
+  // ECO chip
+  var secoEl=document.getElementById('s-eco');
+  if(secoEl){
+    secoEl.style.opacity=(st.m!==0)?'0.35':'1';
+    secoEl.className='fan-chip'+(st.ec?' fc-low':'');
+  }
+  var sshEl=document.getElementById('s-sh');
+  if(sshEl) sshEl.className='fan-chip'+(st.sh?' fc-med':'');
+  var sadryEl=document.getElementById('s-adry');
+  if(sadryEl) sadryEl.className='fan-chip'+(st.adry?' fc-low':'');
+  updateSettings();
+
+  // Kurut & kapat
+  var db=document.getElementById('drybanner');
+  if(db) db.style.display=st.dry?'flex':'none';
+  if(st.dry){var ds=document.getElementById('drysub');if(ds)ds.textContent='Kalan: '+st.drm+' dakika';}
+  var drybtn=document.getElementById('drybtn'), dbs=document.getElementById('drybtnSub');
+  if(drybtn){
+    drybtn.className='dry-btn'+(st.dry?' on':'');
+    drybtn.style.display=st.dry?'none':'flex';   // kururken yerini Durdur'lu banner alir
+  }
+  if(dbs){
+    if(st.dry) dbs.textContent='Kalan: '+st.drm+' dakika - Durdurmak icin tikla';
+    else dbs.textContent=(st.drymin||15)+' dk fan \u2192 otomatik kapat';
+  }
+
+  // Zamanlayici sekme badge
+  var t3=document.getElementById('tab3');
+  if(t3) t3.textContent=(hast||st.dry)?'\u23F1\uFE0F ZAMANLAYICI \uD83D\uDFE2':'\u23F1\uFE0F ZAMANLAYICI';
+  fitPage();
+}
+
+// ── ZAMANLAYICI ────────────────────────────────────────────────────────────
+var MAXTASK=6;
+
+function _opt(label,cls,click){
+  return '<div class="opt'+(cls?' '+cls:'')+'"'+(click?' onclick="'+click+'"':'')+'>'+label+'</div>';
+}
+function pad2(n){return ('0'+n).slice(-2);}
+
+function addTask(){
+  var found=-1;
+  for(var i=0;i<MAXTASK;i++) if(!st.tasks[i]||!st.tasks[i].a){found=i;break;}
+  if(found<0){toast('Maksimum '+MAXTASK+' gorev!');return;}
+  nf={ty:0,ac:0,md:0,dir:1,days:0,h:0,m:30,tmp:28};
+  var div=document.createElement('div');
+  div.className='task-card nfcard';
+  div.id='nf'+found;
+  document.getElementById('taskList').appendChild(div);
+  nfRender(found);
+  document.getElementById('addTaskBtn').style.display='none';
+}
+
+// Formdaki sayisal girdileri nf'e oku (yeniden cizmeden once kaybolmasinlar)
+function nfCapture(i){
+  var eh=document.getElementById('nfh'+i); if(eh) nf.h=parseInt(eh.value)||0;
+  var em=document.getElementById('nfm'+i); if(em) nf.m=parseInt(em.value)||0;
+  var et=document.getElementById('nft'+i); if(et) nf.tmp=parseInt(et.value)||0;
+}
+function nfTrig(i,ty){ nfCapture(i); nf.ty=ty; if(ty==2) nf.ac=1; nfRender(i); }
+function nfAct(i,ac){ nfCapture(i); nf.ac=ac; nfRender(i); }
+function nfMode(i,md){ nfCapture(i); nf.md=md; nfRender(i); }
+function nfDir(i,d){ nfCapture(i); nf.dir=d; nfRender(i); }
+function nfDay(i,d){ nfCapture(i); nf.days^=(1<<d); nfRender(i); }
+function nfClose(i){
+  var c=document.getElementById('nf'+i); if(c) c.remove();
+  document.getElementById('addTaskBtn').style.display='flex';
+}
+
+function nfRender(i){
+  var c=document.getElementById('nf'+i); if(!c) return;
+  var isSic=(nf.ty==2);
+  var h='<div class="task-header"><span class="task-num">Yeni Gorev</span>'+
+    '<button class="task-del" onclick="nfClose('+i+')">&#10005;</button></div>';
+  // Tetik tipi
+  h+='<div class="seg-label">Tetik</div><div class="seg">'+
+     _opt('Sure',    nf.ty==0?'on-sky':'', 'nfTrig('+i+',0)')+
+     _opt('Saat',    nf.ty==1?'on-sky':'', 'nfTrig('+i+',1)')+
+     _opt('Sicaklik',nf.ty==2?'on-sky':'', 'nfTrig('+i+',2)')+'</div>';
+  // Eylem (sicaklikta sadece Ac)
+  h+='<div class="seg-label">Eylem</div><div class="seg">'+
+     _opt('Kapat', (nf.ac==0&&!isSic?'on-red':'')+(isSic?' dis':''), isSic?'':'nfAct('+i+',0)')+
+     _opt('Ac',    nf.ac==1?'on-grn':'', 'nfAct('+i+',1)')+'</div>';
+  // Mod (sadece Ac)
+  if(nf.ac==1){
+    h+='<div class="seg-label">Mod</div><div class="seg">'+
+       _opt('Soguk',nf.md==0?'on-c':'', 'nfMode('+i+',0)')+
+       _opt('Sicak',nf.md==1?'on-h':'', 'nfMode('+i+',1)')+
+       _opt('Oto',  nf.md==4?'on-a':'', 'nfMode('+i+',4)')+'</div>';
+  }
+  // Tetige ozel girdiler
+  if(nf.ty==0){
+    h+='<div class="seg-label">Sure</div><div class="time-row"><div class="dur-wrap">'+
+       '<input type="number" class="tinput" id="nfh'+i+'" min="0" max="23" value="'+nf.h+'">'+
+       '<span class="tsep">saat</span>'+
+       '<input type="number" class="tinput" id="nfm'+i+'" min="0" max="59" value="'+nf.m+'">'+
+       '<span class="tsep">dk</span></div></div>';
+  } else if(nf.ty==1){
+    h+='<div class="seg-label">Saat</div><div class="time-row"><div class="dur-wrap">'+
+       '<input type="number" class="tinput" id="nfh'+i+'" min="0" max="23" value="'+nf.h+'">'+
+       '<span class="tsep">:</span>'+
+       '<input type="number" class="tinput" id="nfm'+i+'" min="0" max="59" value="'+nf.m+'"></div></div>';
+  } else {
+    h+='<div class="seg-label">Esik</div><div class="thr-row">'+
+       '<div class="seg" style="flex:1.6;margin-bottom:0">'+
+         _opt('Ustune cikinca',nf.dir==1?'on-sky':'', 'nfDir('+i+',1)')+
+         _opt('Altina ininca', nf.dir==0?'on-sky':'', 'nfDir('+i+',0)')+'</div>'+
+       '<input type="number" class="tinput" id="nft'+i+'" min="10" max="35" value="'+nf.tmp+'">'+
+       '<span class="thr-unit">&#176;C</span></div>';
+  }
+  // Gunler (Saat & Sicaklik)
+  if(nf.ty!=0){
+    h+='<div class="seg-label">Gunler</div><div class="days-row">';
+    for(var d=0;d<7;d++)
+      h+='<div class="daychip'+((nf.days>>d&1)?' on':'')+'" onclick="nfDay('+i+','+d+')">'+DAYS[d]+'</div>';
+    h+='</div>';
+  }
+  h+='<div style="display:flex"><button class="savebtn" style="margin-left:auto" onclick="saveNewTask('+i+')">Kaydet</button></div>';
+  c.innerHTML=h;
+}
+
+function saveNewTask(i){
+  nfCapture(i);
+  var q='c=settask&i='+i+'&ty='+nf.ty+'&ac='+nf.ac+'&md='+nf.md;
+  var msg='';
+  if(nf.ty==0){
+    var sec=nf.h*3600+nf.m*60;
+    if(sec<=0){toast('Gecerli bir sure girin!');return;}
+    q+='&sec='+sec;
+    msg=(nf.h>0?nf.h+'s ':'')+nf.m+'dk sonra';
+  } else if(nf.ty==1){
+    if(nf.h<0||nf.h>23||nf.m<0||nf.m>59){toast('Gecerli saat girin!');return;}
+    if(!nf.days){toast('En az bir gun secin!');return;}
+    q+='&hh='+nf.h+'&mm='+nf.m+'&days='+nf.days;
+    msg=pad2(nf.h)+':'+pad2(nf.m);
+  } else {
+    if(nf.tmp<10||nf.tmp>35){toast('Sicaklik 10-35 C arasi!');return;}
+    if(!nf.days){toast('En az bir gun secin!');return;}
+    q+='&tmp='+nf.tmp+'&dir='+nf.dir+'&days='+nf.days;
+    msg='Oda '+nf.tmp+'\u00B0 '+(nf.dir==1?'ustune':'altina');
+  }
+  fetch('/cmd?'+q)
+    .then(function(r){return r.json();})
+    .then(function(d){st=d;renderTasks();toast('Gorev kaydedildi: '+msg);})
+    .catch(function(){toast('Baglanti hatasi');});
+}
+
+function delTask(i){
+  fetch('/cmd?c=deltask&i='+i)
+    .then(function(r){return r.json();})
+    .then(function(d){st=d;ui();renderTasks();toast('Gorev '+(i+1)+' silindi');})
+    .catch(function(){toast('Hata');});
+}
+
+function fmtDays(mask){
+  mask=mask&127;
+  if(mask===0) return '';
+  if(mask===127) return 'Her gun';
+  if(mask===31) return 'Hafta ici';
+  if(mask===96) return 'Hafta sonu';
+  var r=[]; for(var d=0;d<7;d++) if(mask>>d&1) r.push(DAYS[d]);
+  return r.join(', ');
+}
+function actLabel(t){
+  if(t.ac==1) return 'Ac \u00B7 '+(TMODE_NAME[t.md]||'');
+  return 'Kapat';
+}
+
+function renderTasks(){
+  var list=document.getElementById('taskList');
+  if(!list) return;
+  if(document.querySelector('.nfcard')) return; // form aciksa dokunma
+  var html='';
+  if(st.tasks){
+    for(var i=0;i<MAXTASK;i++){
+      var t=st.tasks[i];
+      if(!t||!t.a) continue;
+      html+='<div class="task-card" id="tc'+i+'">'+
+        '<div class="task-header"><span class="task-num">Gorev '+(i+1)+'</span>'+
+        '<button class="task-del" onclick="delTask('+i+')">&#10005;</button></div>'+
+        '<span class="type-badge tb-'+t.ty+'">'+['SURE','SAAT','SICAKLIK'][t.ty]+'</span>';
+      if(t.ty==0){
+        html+='<div class="task-when" id="cd'+i+'">'+fmtRem(t.rem)+'</div>';
+      } else if(t.ty==1){
+        html+='<div class="task-when">&#9201; '+pad2(t.hh)+':'+pad2(t.mm)+'</div>'+
+              '<div class="task-days">'+fmtDays(t.days)+'</div>';
+      } else {
+        html+='<div class="task-when">&#127777; Oda '+t.tmp+'\u00B0C '+
+              (t.dir==1?'ustune cikinca':'altina ininca')+'</div>'+
+              '<div class="task-days">'+fmtDays(t.days)+'</div>';
+      }
+      html+='<div class="task-status '+(t.ac==1?'ts1':'ts0')+'">'+actLabel(t)+'</div></div>';
+    }
+  }
+  list.innerHTML=html;
+  var hasEmpty=false;
+  for(var i=0;i<MAXTASK;i++) if(!st.tasks||!st.tasks[i]||!st.tasks[i].a){hasEmpty=true;break;}
+  var btn=document.getElementById('addTaskBtn');
+  if(btn) btn.style.display=hasEmpty?'flex':'none';
+}
+
+// ── YARDIMCI ───────────────────────────────────────────────────────────────
+function fmtRem(sec){
+  if(sec<=0) return 'Bekliyor...';
+  var h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=sec%60, r='';
+  if(h>0) r+=h+'s ';
+  if(m>0) r+=m+'dk ';
+  if(h===0&&m===0) r+=s+'sn';
+  return r.trim()+' kaldi';
+}
+
+function msgToast(c){
+  var m={
+    power  :st.p?'Acildi':'Kapatildi',
+    tu     :st.t+'\u00B0C',
+    td     :st.t+'\u00B0C',
+    turbo  :st.tr?'Turbo ACIK':'Turbo Kapali',
+    quiet  :st.qu?'Sessiz ACIK':'Sessiz Kapali',
+    eco    :st.ec?'ECO ACIK':'ECO Kapali',
+    clean  :st.cl?'iCLEAN ACIK':'iCLEAN durduruldu',
+    autodry   :st.adry?'Oto Kurut ACIK':'Oto Kurut Kapali',
+    setverify :st.veren?'Hata Algilama AKTIF':'Hata Algilama PASIF',
+    dryon     :'Kurutma basladi! '+(st.drymin||15)+' dk sonra kapanacak',
+    tgen   :st.tge?'Telegram ACIK':'Telegram Kapali',
+    dryoff :'Kurutma durduruldu'
+  };
+  if(m[c]) toast(m[c]);
+}
+
+function toast(txt){
+  var t=document.getElementById('toast');
+  t.textContent=txt;
+  t.classList.add('on');
+  clearTimeout(t._t);
+  t._t=setTimeout(function(){t.classList.remove('on');},2200);
+}
+
+// ── AYARLAR ────────────────────────────────────────────────────────────────
+function updateSettings(){
+  var el=document.getElementById('mqttInput');
+  if(el&&el.dataset.v!==st.mqsrv&&document.activeElement!==el){el.value=st.mqsrv||'';el.dataset.v=st.mqsrv||'';}
+
+  var cv=document.getElementById('cleanMinVal');
+  if(cv) cv.textContent=st.clmin+' dk';
+
+  var dv=document.getElementById('dryMinVal');
+  if(dv) dv.textContent=(st.drymin||15)+' dk';
+
+  var sn=document.getElementById('setNtp');
+  if(sn){ sn.textContent=st.ntp?'Alindi':'Alinamadi'; sn.style.color=st.ntp?'#16a34a':'#dc2626'; }
+
+  var vt=document.getElementById('verifyToggle');
+  if(vt){
+    vt.textContent=st.veren?'AKTIF':'PASIF';
+    vt.style.background=st.veren?'#dcfce7':'#fee2e2';
+    vt.style.color=st.veren?'#16a34a':'#dc2626';
+  }
+  var sw=document.getElementById('setWifi');
+  if(sw) { sw.textContent=st.wifi?'Bagli':'Bagli Degil'; sw.style.color=st.wifi?'#16a34a':'#dc2626'; }
+  var sm=document.getElementById('setMqtt');
+  if(sm) { sm.textContent=!st.mqsrv?'Kapali':st.mqtt?'Bagli':'Bagli Degil'; sm.style.color=!st.mqsrv?'#94a3b8':st.mqtt?'#16a34a':'#dc2626'; }
+
+  var dn=document.getElementById('devName');
+  if(st.nm&&dn.dataset.v!==st.nm&&document.activeElement!==dn){dn.value=st.nm;dn.dataset.v=st.nm;}   // yazarken ustune yazma
+  // Telegram
+  document.getElementById('tgKey').placeholder=st.tgk?'Anahtar kayitli':'Bot anahtari';
+  var tt=document.getElementById('tgToggle');
+  tt.style.display=st.tgk?'':'none';
+  tt.textContent=st.tge?'AKTIF':'PASIF';
+  tt.style.background=st.tge?'#dcfce7':'#fee2e2';
+  tt.style.color=st.tge?'#16a34a':'#dc2626';
+  var ts=document.getElementById('tgSt'), s=st.tge?st.tgs:0;
+  ts.textContent=['','Baglaniyor','Bagli','Anahtar hatali','Baglanti yok'][s]||'';
+  ts.style.color=['','#d97706','#16a34a','#dc2626','#dc2626'][s]||'';
+  document.getElementById('tgPair').style.display=st.tgk?'':'none';
+  var tw=document.getElementById('tgWho');
+  tw.textContent=['Eslesme kapali','Eslesti: '+st.tgc,'Eslesme bekleniyor...'][st.tgp]||'';
+  tw.style.color=['#dc2626','#16a34a','#d97706'][st.tgp]||'';
+  document.getElementById('tgPairBtn').textContent=st.tgp==1?'Sifirla':'Eslestir';
+  document.getElementById('tgPairBtn').style.display=st.tgp==2?'none':'';
+  document.getElementById('tgHint').innerHTML=
+    !st.tgk?'Telegram\'da <b>@BotFather</b> ile bot acin, verdigi anahtari yapistirip kaydedin.':
+    st.tgp==2?'<b>10 dakika icinde botunuza bir mesaj yazin.</b> Ilk yazan kisi sahibi olur.':
+    st.tgp==1?'Bota herhangi bir mesaj yazinca kumanda paneli gelir.':
+    'Baglanmak icin Eslestir\'e basip bota bir mesaj yazin.';
+  if(st.tge&&st.tgn){
+    var tn=document.createElement('div');       // metin olarak eklenir
+    tn.textContent='Son durum: '+st.tgn; tn.style.fontWeight='800';
+    tn.style.color=/^(Panel|Numara|Uyari|Bir)/.test(st.tgn)?'#16a34a':'#dc2626';
+    document.getElementById('tgHint').appendChild(tn);
+  }
+}
+
+function saveName(){
+  var i=document.getElementById('devName');
+  fetch('/cmd',{method:'POST',body:new URLSearchParams({c:'setname',k:i.value.trim()})})
+    .then(function(r){if(!r.ok) throw 0;return r.json();})
+    .then(function(d){st=d;if(d.cl){toast('iClean bitince tekrar deneyin');return;}i.blur();i.value=d.nm;i.dataset.v=d.nm;ui();toast('Ad kaydedildi');})
+    .catch(function(){toast('Kaydedilemedi');});
+}
+
+function pairTg(){
+  if(st.tgp==1&&!confirm('Eslesme sifirlansin mi?\n\nBot, 10 dakika icinde ona ilk yazan kisiyle yeniden eslesir.')) return;
+  cmd('tgpair');
+}
+
+function saveTg(){
+  var k=document.getElementById('tgKey').value.trim();
+  if(!k){toast('Bot anahtarini girin');return;}
+  if(!/^\d{5,}:[\w-]{20,}$/.test(k)){toast('Bot anahtari hatali gorunuyor');return;}
+  fetch('/cmd',{method:'POST',body:new URLSearchParams({c:'settg',k:k})})
+    .then(function(r){if(!r.ok) throw 0;return r.json();})
+    .then(function(d){st=d;if(d.cl){toast('iClean bitince tekrar deneyin');return;}document.getElementById('tgKey').value='';ui();toast('Kaydedildi, simdi bota yazin');})
+    .catch(function(){toast('Kaydedilemedi');});
+}
+
+function saveMqtt(){
+  var el=document.getElementById('mqttInput');
+  var statusEl=document.getElementById('mqttSt');
+  if(!el) return;
+  var v=el.value.trim();
+  if(!v&&(!st.mqsrv||!confirm('MQTT kapatilsin mi?\n\nHome Assistant baglantisi kesilir.'))) return;
+  if(!/^[\w.:-]*$/.test(v)){toast('Adres hatali gorunuyor');return;}
+  if(statusEl) statusEl.textContent='Kaydediliyor...';
+  fetch('/cmd?c=setmqtt&v='+encodeURIComponent(v))
+    .then(function(r){if(!r.ok) throw 0;return r.json();})
+    .then(function(d){
+      st=d; el.blur(); updateSettings();
+      if(statusEl) statusEl.textContent=v?'Kaydedildi: '+v:'';
+      toast(v?'MQTT adresi guncellendi':'MQTT kapatildi');
+    })
+    .catch(function(){
+      if(statusEl) statusEl.textContent='Hata!';
+      toast('Baglanti hatasi');
+    });
+}
+
+function startAP(){
+  if(!confirm('AP moduna gecilsin mi?\n\nMevcut WiFi baglantisi kesilecek ve panel gecici olarak erisilemez olacak. Telefonunuzdan "Akilli-Kumanda" agina baglanin.')) return;
+  var s=document.getElementById('apSt');
+  if(s) s.textContent='AP moduna geciliyor...';
+  fetch('/cmd?c=apmode').catch(function(){});
+  setTimeout(function(){
+    if(s) s.innerHTML='Telefon WiFi ayarlarindan <b>Akilli-Kumanda</b> agina baglanin.';
+  },1200);
+}
+
+var _clminPending=null;
+function adjClean(delta){
+  var newVal=Math.min(60,Math.max(5,(st.clmin||30)+delta));
+  st.clmin=newVal;
+  var cv=document.getElementById('cleanMinVal');
+  if(cv) cv.textContent=newVal+' dk';
+  if(_clminPending) clearTimeout(_clminPending);
+  _clminPending=setTimeout(function(){
+    fetch('/cmd?c=setclean&v='+newVal)
+      .then(function(r){return r.json();})
+      .then(function(d){st=d;})
+      .catch(function(){});
+  },800);
+}
+
+var _dryPending=null;
+function adjDry(delta){
+  var newVal=Math.min(30,Math.max(5,(st.drymin||15)+delta));
+  st.drymin=newVal;
+  var dv=document.getElementById('dryMinVal');
+  if(dv) dv.textContent=newVal+' dk';
+  if(_dryPending) clearTimeout(_dryPending);
+  _dryPending=setTimeout(function(){
+    fetch('/cmd?c=setdry&v='+newVal)
+      .then(function(r){return r.json();})
+      .then(function(d){st=d;})
+      .catch(function(){});
+  },800);
+}
+
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitPage);
+
+// ── BASLAT ─────────────────────────────────────────────────────────────────
+poll();
+renderTasks();
+setInterval(poll,3000);
+</script>
+</body>
+</html>
